@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Maple v0.8 — 3D Face Prototype</title>
+<style>body{margin:0;background:#171310;color:#f4e9de;font:16px system-ui;text-align:center}main{max-width:520px;margin:auto;padding:12px}h1{font-size:23px}#stage{height:440px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#735647,#231b1a)}button{background:#4b332c;border:1px solid #a77d66;border-radius:10px;color:white;padding:12px;margin:5px;font:inherit}button:focus{outline:2px solid white}small{color:#d6bca7}#status{min-height:1.5em}</style></head>
+<body><main><h1>🍁 Maple — 3D Prototype v0.8</h1><div id="stage"></div><p id="status">Loading 3D engine…</p><div><button id="idle">Relax</button><button id="smile">Smile</button><button id="talk">Demo speech motion</button><button id="stop">Stop</button></div><small>Experimental 3D rig. No microphone, backend, or speech alignment yet. Requires internet to load Three.js. This is not the final Maple likeness.</small></main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const host=document.querySelector('#stage'),status=document.querySelector('#status');
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.1,100);
+camera.position.set(0,.15,7.7);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffe9d8,0x533b38,2.0));
+const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(-3,5,6);scene.add(light);
+const mat=(color,roughness=0.9)=>new THREE.MeshStandardMaterial({color,roughness});
+const skin=mat(0xe6ad91),hair=mat(0xc99a4c),shirt=mat(0x745765),dark=mat(0x40242a),white=mat(0xfff9ef),iris=mat(0x688b8c),lip=mat(0xa95d62);
+const group=new THREE.Group();scene.add(group);
+function ball(parent,x,y,z,sx,sy,sz,m){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),m);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh}
+ball(group,0,-1.72,-.15,1.42,1.0,.62,shirt);
+ball(group,0,.0,0,1.02,1.42,.82,skin);
+ball(group,0,1.08,-.35,1.06,.7,.75,hair);
+ball(group,0,1.73,-.34,.58,.36,.51,hair);
+ball(group,-.93,.35,.12,.18,.78,.55,hair);
+ball(group,.93,.35,.12,.18,.78,.55,hair);
+ball(group,0,-.10,.81,.20,.32,.22,skin);
+for(const side of [-1,1]){
+ball(group,side*.41,.22,.69,.30,.21,.15,white);
+ball(group,side*.41,.22,.828,.13,.145,.05,iris);
+ball(group,side*.41,.22,.875,.065,.09,.035,dark);
+ball(group,side*.41,.51,.69,.36,.07,.10,hair);
+}
+const mouthRoot=new THREE.Group();mouthRoot.position.set(0,-.63,.78);group.add(mouthRoot);
+const cavity=ball(mouthRoot,0,0,0,.35,.045,.06,dark);
+const upper=ball(mouthRoot,0,.065,.045,.40,.085,.06,lip);
+const lower=ball(mouthRoot,0,-.065,.045,.40,.085,.06,lip);
+let target=0,current=0,smile=0,smileTarget=0,demo=false,phase=0,blink=0;
+function setMode(mode){demo=mode==='talk';target=0;smileTarget=mode==='smile'?1:0;status.textContent=mode==='talk'?'Demonstrating smooth jaw motion — not synchronized speech':mode==='smile'?'Smiling':'Relaxed';}
+document.querySelector('#idle').onclick=()=>setMode('idle');
+document.querySelector('#smile').onclick=()=>setMode('smile');
+document.querySelector('#talk').onclick=()=>setMode('talk');
+document.querySelector('#stop').onclick=()=>setMode('idle');
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+window.addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();
+function render(){requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);phase+=dt;
+if(demo)target=.12+.52*Math.max(0,Math.sin(phase*9)*.6+Math.sin(phase*13)*.35);else target=0;
+current+= (target-current)*(1-Math.exp(-dt*15));smile+=(smileTarget-smile)*(1-Math.exp(-dt*5));
+cavity.scale.y=.045+current*.55;cavity.scale.x=.35+smile*.13;
+upper.position.y=.07+current*.10;lower.position.y=-.07-current*.38;
+upper.scale.y=.075;lower.scale.y=.08+current*.09;
+group.rotation.y=Math.sin(phase*.65)*.035;group.rotation.z=Math.sin(phase*.85)*.012;
+renderer.render(scene,camera)}
+setMode('idle');render();
+</script></body></html>
